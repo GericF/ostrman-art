@@ -77,13 +77,14 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Web shop</p>
-          <h2 class="h2" id="radovi-naslov">Izdvojeni radovi</h2>
+          <p class="eyebrow">Galerija</p>
+          <h2 class="h2" id="radovi-naslov">Najnoviji radovi</h2>
         </div>
-        <a class="link-arrow" href="../hr/webshop">Svi radovi<svg class="icon icon--small" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
+        <a class="link-arrow" href="../hr/galerija">Cijela galerija<svg class="icon icon--small" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
       </div>
 
       <div class="paintings">
+        <!-- SANITY:RADOVI START (build skripta ovdje upisuje 6 najnovijih slika iz galerije) -->
         <!-- PONAVLJA SE: painting -->
         <!-- CMS polja: image, title, technique, dimensions, format (krug / kvadrat / uspravno / polozeno), price, sold -->
         <article class="painting" data-sold="false">
@@ -156,6 +157,7 @@
           <p class="painting__price" data-field="price">550 €</p>
         </article>
         <!-- /PONAVLJA SE: painting -->
+        <!-- SANITY:RADOVI END -->
       </div>
 
       <div class="shop-note">

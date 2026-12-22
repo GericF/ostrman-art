@@ -13,7 +13,8 @@
      /hr/kritike/[slug]/index.html     pojedinačna kritika (HR)
      /en/critiques/index.html          popis kritika (EN)
      /en/critiques/[slug]/index.html   pojedinačna kritika (EN)
-   Na početnoj osvježava kartice kritika (oznake SANITY:KRITIKE),
+   Na početnoj osvježava 6 najnovijih radova iz galerije (oznake SANITY:RADOVI),
+   kartice kritika (oznake SANITY:KRITIKE),
    popis izložbi (oznake SANITY:IZLOZBE) i brojke izložbi (data-stat).
 
    Postavke: scripts/sanity.json ili varijable okoline
@@ -79,6 +80,8 @@ const LANG = {
       alt: 'Fotografija s izložbe',
     },
     galleryEmpty: 'Slike uskoro dodajemo.',
+    sold: 'Prodano',
+    price: (n) => `${n} €`,
     galleryCtaHeading: 'Zanima vas neka slika?',
     galleryCta: 'Javite se i odgovorit ću koje su slike trenutno dostupne.',
     lbClose: 'Zatvori',
@@ -132,6 +135,8 @@ const LANG = {
       alt: 'Photo from an exhibition',
     },
     galleryEmpty: 'Images are coming soon.',
+    sold: 'Sold',
+    price: (n) => `€${n}`,
     galleryCtaHeading: 'Interested in a painting?',
     galleryCta: 'Get in touch and I will tell you which ones are currently available.',
     lbClose: 'Close',
@@ -178,7 +183,14 @@ const IMAGE = `{
     "w": asset->metadata.dimensions.width,
     "h": asset->metadata.dimensions.height,
     "lqip": asset->metadata.lqip,
-    caption
+    caption,
+    title,
+    technique,
+    dimensions,
+    year,
+    price,
+    sold,
+    round
   }`
 
 const QUERY = `{
@@ -541,14 +553,59 @@ function exhibitionStats(exhibitions, lang) {
    -------------------------------------------------------------------------- */
 const sized = (url, w, extra = '') => `${url}?w=${w}&fit=max&auto=format${extra}`
 
+// Opis rada: "Akril na platnu, 100 x 100 cm, 2024."
+function workMeta(img, lang) {
+  return [pick(img.technique, lang), img.dimensions, img.year ? (lang === 'hr' ? `${img.year}.` : String(img.year)) : '']
+    .filter(Boolean)
+    .join(', ')
+}
+
+// Kartica rada na početnoj (ista struktura kao statične kartice iz Designa)
+function homePainting(img, lang) {
+  const L = LANG[lang]
+  const title = pick(img.title, lang)
+  const meta = workMeta(img, lang)
+  const r = img.w && img.h ? img.w / img.h : 1
+  let cls = ''
+  let style = ''
+  if (img.round) cls = ' format--krug'
+  else if (Math.abs(r - 1) < 0.05) cls = ' format--kvadrat'
+  else if (r > 1) style = ` style="aspect-ratio: ${r.toFixed(4)}"`
+  else style = ` style="aspect-ratio: ${r.toFixed(4)}; width: ${(r * 100).toFixed(2)}%"`
+  const sold = img.sold ? ' painting--sold' : ''
+  const alt = [title, meta].filter(Boolean).join(', ') || L.gallery.alt
+  const price = img.price ? `\n          <p class="painting__price" data-field="price">${esc(L.price(img.price))}</p>` : ''
+  return `        <!-- PONAVLJA SE: painting -->
+        <article class="painting${sold}" data-sold="${img.sold ? 'true' : 'false'}">
+          <div class="painting__media">
+            <img class="painting__img${cls}" data-field="image" src="${esc(sized(img.url, 800))}" srcset="${esc(sized(img.url, 600))} 600w, ${esc(sized(img.url, 1000))} 1000w" sizes="(max-width: 768px) 100vw, 33vw" alt="${esc(alt)}"${style} loading="lazy" decoding="async">
+            <span class="painting__badge" data-field="sold">${L.sold}</span>
+          </div>
+          ${title ? `<h3 class="painting__title" data-field="title">${esc(title)}</h3>` : ''}
+          ${meta ? `<p class="painting__meta" data-field="meta">${esc(meta)}</p>` : ''}${price}
+        </article>
+        <!-- /PONAVLJA SE: painting -->`
+}
+
 function galleryMain(images, lang, kind) {
   const L = LANG[lang]
   const G = L[kind]
   const items = images.length
     ? images
         .map((img, i) => {
-          const caption = pick(img.caption, lang)
-          const alt = caption || `${G.alt} ${i + 1}`
+          const title = pick(img.title, lang)
+          const meta = kind === 'gallery' ? workMeta(img, lang) : ''
+          const caption = kind === 'gallery' ? [title, meta].filter(Boolean).join(' · ') : pick(img.caption, lang)
+          const alt = (kind === 'gallery' ? [title, meta].filter(Boolean).join(', ') : caption) || `${G.alt} ${i + 1}`
+          const label =
+            kind === 'gallery' && (title || meta)
+              ? `
+          <div class="gallery-grid__caption">
+            ${title ? `<p class="gallery-grid__title">${esc(title)}</p>` : ''}
+            ${meta ? `<p class="gallery-grid__meta">${esc(meta)}</p>` : ''}
+            ${img.sold ? `<p class="gallery-grid__sold">${L.sold}</p>` : ''}
+          </div>`
+              : ''
           const ratio = img.w && img.h ? ` width="${img.w}" height="${img.h}"` : ''
           const lqip = img.lqip ? ` style="background-image:url('${img.lqip}')"` : ''
           const r = img.w && img.h ? (img.w / img.h).toFixed(4) : '1'
@@ -559,7 +616,7 @@ function galleryMain(images, lang, kind) {
                  srcset="${esc(sized(img.url, 400))} 400w, ${esc(sized(img.url, 800))} 800w, ${esc(sized(img.url, 1200))} 1200w"
                  sizes="(max-width: 768px) 50vw, 40vw"${ratio}
                  alt="${esc(alt)}" loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async"${lqip}>
-          </a>
+          </a>${label}
         </li>`
         })
         .join('\n')
@@ -625,6 +682,13 @@ async function main() {
     if (critiques.length && markers.test(home)) {
       const cards = critiques.map((c) => homeCard(c, lang)).join('\n')
       home = home.replace(markers, `$1\n${cards}\n        $2`)
+    }
+
+    // 1a. Najnoviji radovi: prvih 6 slika iz galerije (oznake SANITY:RADOVI)
+    const workMarkers = /(<!-- SANITY:RADOVI START[^>]*-->)[\s\S]*?(<!-- SANITY:RADOVI END -->)/
+    if (gallery.length && workMarkers.test(home)) {
+      const cards = gallery.slice(0, 6).map((img) => homePainting(img, lang)).join('\n')
+      home = home.replace(workMarkers, `$1\n${cards}\n        $2`)
     }
 
     // 1b. Izložbe i brojke na početnoj (samo ako postoje oznake i ima izložbi)

@@ -376,6 +376,7 @@ a:hover { color: var(--color-accent-dark); }
 
 .painting__badge {
   position: absolute;
+  width: auto !important; /* ne razvlači se preko cijele slike (vidi .painting__media > *) */
   top: var(--space-12);
   left: var(--space-12);
   display: none;
