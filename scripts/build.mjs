@@ -347,6 +347,7 @@ function page({lang, title, description, canonical, alternate, shell, main, css 
   <link rel="alternate" hreflang="en" href="${enUrl}">
   <link rel="alternate" hreflang="x-default" href="${hrUrl}">
   ${shell.fonts}
+  <link rel="icon" type="image/png" sizes="32x32" href="${shell.prefix}assets/img/favicon.png">
   <link rel="stylesheet" href="${shell.prefix}assets/style.css">
 ${css.map((f) => `  <link rel="stylesheet" href="${shell.prefix}assets/${f}">`).join('\n')}
   <script src="${shell.prefix}assets/main.js" defer></script>
