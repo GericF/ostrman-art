@@ -1,0 +1,178 @@
+/* ==========================================================================
+   Ostrman Art - galerija.css
+   Galerija i press galerija: mreža sličica + lightbox.
+   Koristi varijable iz style.css.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Mreža: poravnati redovi. Slike idu slijeva nadesno istim redom kao
+   u Studiju, svaka zadržava svoj omjer (ništa se ne reže).
+   Omjer dolazi iz atributa style="--r: širina/visina" na <li>.
+   -------------------------------------------------------------------------- */
+.gallery-grid {
+  --row: 280px; /* približna visina reda */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  margin-top: var(--space-64);
+}
+
+/* Zadnji red se ne razvlači preko cijele širine */
+.gallery-grid::after {
+  content: "";
+  flex-grow: 999999;
+}
+
+.gallery-grid__item {
+  flex-grow: calc(var(--r, 1) * 100);
+  flex-basis: calc(var(--r, 1) * var(--row));
+}
+
+.gallery-grid__link {
+  display: block;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.gallery-grid__link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--r, 1);
+  object-fit: cover;
+  background-color: var(--color-placeholder);
+  background-size: cover;
+  transition: transform 0.4s ease;
+}
+
+.gallery-grid__link:hover img { transform: scale(1.02); }
+
+.gallery-grid__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.gallery-grid__empty {
+  flex-basis: 100%;
+  padding-block: var(--space-48);
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* Press galerija: niži redovi, manji razmak */
+.gallery-grid--press { --row: 200px; gap: var(--space-16); }
+
+/* --------------------------------------------------------------------------
+   Lightbox
+   -------------------------------------------------------------------------- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: var(--space-64) minmax(0, 1fr) auto;
+  background: rgba(14, 15, 16, 0.96);
+  color: var(--color-on-dark);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.lightbox.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s ease;
+}
+
+.lightbox__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--space-24);
+}
+
+.lightbox__counter {
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-dark-muted);
+}
+
+.lightbox__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 var(--space-96);
+  touch-action: pan-y;
+}
+
+.lightbox__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 0.2s ease;
+}
+
+.lightbox__img.is-loading { opacity: 0.2; }
+
+.lightbox__caption {
+  min-height: var(--space-64);
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--color-on-dark-muted);
+}
+
+.lightbox__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--color-on-dark-line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-on-dark);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.lightbox__btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--color-on-dark-muted); }
+.lightbox__btn:focus-visible { outline: 2px solid var(--color-on-dark); outline-offset: 2px; }
+.lightbox__btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+
+.lightbox__btn--prev,
+.lightbox__btn--next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.lightbox__btn--prev { left: var(--space-24); }
+.lightbox__btn--next { right: var(--space-24); }
+
+.lightbox__btn[hidden] { display: none; }
+
+/* Dok je lightbox otvoren, stranica ispod se ne pomiče */
+.lightbox-open { overflow: hidden; }
+
+/* --------------------------------------------------------------------------
+   Mobitel
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .gallery-grid { --row: 140px; gap: var(--space-12); margin-top: var(--space-48); }
+  .gallery-grid--press { --row: 120px; gap: var(--space-8); }
+
+  .lightbox__stage { padding: 0; }
+  .lightbox__btn--prev,
+  .lightbox__btn--next { top: auto; bottom: var(--space-16); transform: none; background: rgba(14, 15, 16, 0.6); }
+  .lightbox__top { padding-inline: var(--space-16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox,
+  .lightbox__img,
+  .gallery-grid__link img { transition: none; }
+}

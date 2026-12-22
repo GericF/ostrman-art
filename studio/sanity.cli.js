@@ -7,5 +7,8 @@ export default defineCliConfig({
   },
   // Studio će biti na https://ostrman-art.sanity.studio (ako je ime slobodno)
   studioHost: 'ostrman-art',
-  deployment: {autoUpdates: true},
+  deployment: {
+    appId: 'byz9d0r80mmmmjiiuam81cua',
+    autoUpdates: true,
+  },
 })

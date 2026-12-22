@@ -1,4 +1,4 @@
-# Ostrman Art - kritike preko Sanityja
+# Ostrman Art - sadržaj preko Sanityja
 
 Stranica ostaje čisti HTML (radi na GitHub Pagesu). Kritike se unose u Sanity Studio,
 a skripta `scripts/build.mjs` iz njih generira statičke stranice:
@@ -97,7 +97,7 @@ Bez ovoga nova kritika se pojavi tek nakon sljedećeg pusha ili ručnog pokretan
    - URL: `https://api.github.com/repos/TVOJE-IME/IME-REPOZITORIJA/dispatches`
    - Dataset: `production`
    - Trigger on: Create, Update, Delete
-   - Filter: `_type == "critique"`
+   - Filter: `_type in ["critique", "exhibition", "gallery", "pressGallery"]`
    - Projection: `{"event_type": "sanity-publish"}`
    - HTTP method: POST
    - HTTP headers:
@@ -114,3 +114,17 @@ GitHub Pages radi i s ostrman-art.com:
 3. Settings -> Pages -> Custom domain -> `www.ostrman-art.com`, uključi Enforce HTTPS.
 
 Dok je domena na Webflowu, ne diraj DNS: testiraj na github.io adresi.
+
+## 7. Galerija, press galerija i izložbe
+
+U Studiju su uz Kritike još:
+
+- **Galerija** i **Press galerija**: po jedan dokument. Povuci više slika odjednom s računala u polje "Slike", redoslijed mijenjaj povlačenjem, Publish. Opis slike je neobavezan i prikazuje se ispod slike u povećanom prikazu (lightbox).
+- **Izložbe**: svaka izložba je zaseban zapis (godina, samostalna/skupna, mjesto, grad). Popis na početnoj i brojke iznad njega (broj samostalnih izložbi, raspon godina, broj gradova) skripta računa sama.
+
+Stranice: `/hr/galerija/`, `/hr/press-galerija/`, `/en/gallery/`, `/en/press-gallery/`.
+Stilovi: `assets/galerija.css`. Lightbox: `assets/lightbox.js`.
+
+Na početnoj moraju ostati oznake `<!-- SANITY:IZLOZBE START -->` / `<!-- SANITY:IZLOZBE END -->` unutar `<div class="exhibitions">` i atributi `data-stat="solo"`, `data-stat="years"`, `data-stat="cities"` na brojkama.
+
+Webhook mora slušati sve tipove, filter: `_type in ["critique", "exhibition", "gallery", "pressGallery"]`.

@@ -6,11 +6,15 @@
    Rezultat:                mapa _site/ (to se objavljuje)
 
    Generira:
+     /hr/galerija/index.html           galerija s lightboxom (HR)
+     /hr/press-galerija/index.html     press galerija s lightboxom (HR)
+     /en/gallery/, /en/press-gallery/  isto na engleskom
      /hr/kritike/index.html            popis kritika (HR)
      /hr/kritike/[slug]/index.html     pojedinačna kritika (HR)
      /en/critiques/index.html          popis kritika (EN)
      /en/critiques/[slug]/index.html   pojedinačna kritika (EN)
-   i osvježava kartice kritika na početnoj (između oznaka SANITY:KRITIKE).
+   Na početnoj osvježava kartice kritika (oznake SANITY:KRITIKE),
+   popis izložbi (oznake SANITY:IZLOZBE) i brojke izložbi (data-stat).
 
    Postavke: scripts/sanity.json ili varijable okoline
      SANITY_PROJECT_ID, SANITY_DATASET
@@ -57,6 +61,35 @@ const LANG = {
     metaList: 'Kritike i tekstovi povjesničara umjetnosti o slikama Tomislava Ostrmana.',
     siteSuffix: 'Ostrman Art',
     skip: 'Preskoči na sadržaj',
+    // Galerije
+    gallery: {
+      section: 'galerija',
+      eyebrow: 'Galerija',
+      heading: 'Radovi',
+      lead: 'Slike Tomislava Ostrmana. Kliknite na sliku za veći prikaz.',
+      meta: 'Galerija slika Tomislava Ostrmana, akademskog slikara iz Zagreba.',
+      alt: 'Tomislav Ostrman, slika',
+    },
+    press: {
+      section: 'press-galerija',
+      eyebrow: 'Press galerija',
+      heading: 'S izložbi i događanja',
+      lead: 'Fotografije s otvorenja izložbi i drugih događanja. Kliknite na fotografiju za veći prikaz.',
+      meta: 'Fotografije s izložbi i događanja Tomislava Ostrmana.',
+      alt: 'Fotografija s izložbe',
+    },
+    galleryEmpty: 'Slike uskoro dodajemo.',
+    galleryCtaHeading: 'Zanima vas neka slika?',
+    galleryCta: 'Javite se i odgovorit ću koje su slike trenutno dostupne.',
+    lbClose: 'Zatvori',
+    lbPrev: 'Prethodna slika',
+    lbNext: 'Sljedeća slika',
+    lbDialog: 'Povećani prikaz slike',
+    // Izložbe
+    exSolo: 'Samostalne izložbe',
+    exGroup: 'Skupne izložbe',
+    yearSuffix: '.',
+    yearRange: (a, b) => `${a}.-${b}.`,
   },
   en: {
     dir: 'en',
@@ -82,6 +115,33 @@ const LANG = {
     metaList: 'Critiques and texts by art historians on the paintings of Tomislav Ostrman.',
     siteSuffix: 'Ostrman Art',
     skip: 'Skip to content',
+    gallery: {
+      section: 'gallery',
+      eyebrow: 'Gallery',
+      heading: 'Works',
+      lead: 'Paintings by Tomislav Ostrman. Click a painting to see it larger.',
+      meta: 'Gallery of paintings by Tomislav Ostrman, an academic painter from Zagreb.',
+      alt: 'Tomislav Ostrman, painting',
+    },
+    press: {
+      section: 'press-gallery',
+      eyebrow: 'Press gallery',
+      heading: 'From exhibitions and events',
+      lead: 'Photos from exhibition openings and other events. Click a photo to see it larger.',
+      meta: 'Photos from exhibitions and events of Tomislav Ostrman.',
+      alt: 'Photo from an exhibition',
+    },
+    galleryEmpty: 'Images are coming soon.',
+    galleryCtaHeading: 'Interested in a painting?',
+    galleryCta: 'Get in touch and I will tell you which ones are currently available.',
+    lbClose: 'Close',
+    lbPrev: 'Previous image',
+    lbNext: 'Next image',
+    lbDialog: 'Enlarged image',
+    exSolo: 'Solo exhibitions',
+    exGroup: 'Group exhibitions',
+    yearSuffix: '',
+    yearRange: (a, b) => `${a}-${b}`,
   },
 }
 
@@ -113,26 +173,41 @@ async function loadConfig() {
   }
 }
 
-const QUERY = `*[_type == "critique" && defined(slug.current) && !(_id in path("drafts.**"))]
-  | order(coalesce(order, 999) asc, _createdAt asc) {
-    "slug": slug.current,
-    title,
-    author,
-    authorRole,
-    excerpt,
-    "authorImage": authorImage.asset->url,
-    "body": {
-      "hr": body.hr[]{..., _type == "image" => {"url": asset->url, alt}},
-      "en": body.en[]{..., _type == "image" => {"url": asset->url, alt}}
-    }
+const IMAGE = `{
+    "url": asset->url,
+    "w": asset->metadata.dimensions.width,
+    "h": asset->metadata.dimensions.height,
+    "lqip": asset->metadata.lqip,
+    caption
   }`
 
-async function fetchCritiques() {
+const QUERY = `{
+  "critiques": *[_type == "critique" && defined(slug.current) && !(_id in path("drafts.**"))]
+    | order(coalesce(order, 999) asc, _createdAt asc) {
+      "slug": slug.current,
+      title,
+      author,
+      authorRole,
+      excerpt,
+      "authorImage": authorImage.asset->url,
+      "body": {
+        "hr": body.hr[]{..., _type == "image" => {"url": asset->url, alt}},
+        "en": body.en[]{..., _type == "image" => {"url": asset->url, alt}}
+      }
+    },
+  "exhibitions": *[_type == "exhibition" && defined(year) && !(_id in path("drafts.**"))]
+    | order(year desc, coalesce(order, 999) asc, _createdAt asc) {year, type, venue, city, country},
+  "gallery": *[_id == "gallery"][0].images[defined(asset)]${IMAGE},
+  "press": *[_id == "pressGallery"][0].images[defined(asset)]${IMAGE}
+}`
+
+async function fetchContent() {
   const mockIndex = process.argv.indexOf('--mock')
   if (mockIndex !== -1) {
     const file = process.argv[mockIndex + 1]
     console.log(`Koristim probne podatke: ${file}`)
-    return JSON.parse(await readFile(path.resolve(file), 'utf8'))
+    const data = JSON.parse(await readFile(path.resolve(file), 'utf8'))
+    return normalize(Array.isArray(data) ? {critiques: data} : data)
   }
 
   const {projectId, dataset} = await loadConfig()
@@ -143,7 +218,16 @@ async function fetchCritiques() {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Sanity je vratio ${res.status}: ${await res.text()}`)
   const json = await res.json()
-  return json.result || []
+  return normalize(json.result || {})
+}
+
+function normalize(data) {
+  return {
+    critiques: data.critiques || [],
+    exhibitions: data.exhibitions || [],
+    gallery: (data.gallery || []).filter((img) => img && img.url),
+    press: (data.press || []).filter((img) => img && img.url),
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -209,7 +293,7 @@ function renderBody(blocks = []) {
    Header i footer preuzimaju se s početne stranice tog jezika,
    pa su uvijek isti kao na početnoj.
    -------------------------------------------------------------------------- */
-function shellFromHome(homeHtml, lang, depth, otherHref) {
+function shellFromHome(homeHtml, lang, depth, otherHref, active = LANG[lang].section) {
   const head = homeHtml.match(/<head>([\s\S]*?)<\/head>/)[1]
   const fonts = head.match(/<link rel="preconnect"[\s\S]*?<link href="https:\/\/fonts[^>]*>/)[0]
   let header = homeHtml.match(/<header class="site-header">[\s\S]*?<\/header>/)[0]
@@ -224,7 +308,7 @@ function shellFromHome(homeHtml, lang, depth, otherHref) {
   // Aktivni link u navigaciji = Kritike / Critiques
   header = header
     .replace(/ aria-current="page"/g, '')
-    .replace(new RegExp(`(class="site-nav__link" href="[^"]*/${LANG[lang].section}")`), '$1 aria-current="page"')
+    .replace(new RegExp(`(class="site-nav__link" href="[^"]*/${active}")`), '$1 aria-current="page"')
 
   // Prekidač jezika vodi na istu stranicu na drugom jeziku
   header = header.replace(
@@ -235,7 +319,7 @@ function shellFromHome(homeHtml, lang, depth, otherHref) {
   return {fonts, header, footer, prefix}
 }
 
-function page({lang, title, description, canonical, alternate, shell, main}) {
+function page({lang, title, description, canonical, alternate, shell, main, css = ['kritike.css'], js = []}) {
   const L = LANG[lang]
   const hrUrl = lang === 'hr' ? canonical : alternate
   const enUrl = lang === 'en' ? canonical : alternate
@@ -252,8 +336,9 @@ function page({lang, title, description, canonical, alternate, shell, main}) {
   <link rel="alternate" hreflang="x-default" href="${hrUrl}">
   ${shell.fonts}
   <link rel="stylesheet" href="${shell.prefix}assets/style.css">
-  <link rel="stylesheet" href="${shell.prefix}assets/kritike.css">
+${css.map((f) => `  <link rel="stylesheet" href="${shell.prefix}assets/${f}">`).join('\n')}
   <script src="${shell.prefix}assets/main.js" defer></script>
+${js.map((f) => `  <script src="${shell.prefix}assets/${f}" defer></script>`).join('\n')}
 </head>
 <body>
 <a class="visually-hidden" href="#sadrzaj">${L.skip}</a>
@@ -396,14 +481,124 @@ function detailMain(c, i, critiques, lang, prefix) {
 /* --------------------------------------------------------------------------
    Glavni tijek
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   Izložbe na početnoj
+   -------------------------------------------------------------------------- */
+function exhibitionsHtml(exhibitions, lang) {
+  const L = LANG[lang]
+  const latest = Math.max(...exhibitions.map((e) => e.year))
+  const column = (type, title) => {
+    const items = exhibitions.filter((e) => (e.type || 'solo') === type)
+    if (!items.length) return ''
+    const years = [...new Set(items.map((e) => e.year))]
+    const rows = years
+      .map((year) => {
+        // Godine starije od zadnjih 10 skrivene su iza "Prikaži sve izložbe"
+        const older = year < latest - 9 ? ' ex-year--older' : ''
+        const places = items
+          .filter((e) => e.year === year)
+          .map((e) => `<li>${esc(e.venue)}</li>`)
+          .join('')
+        return `            <!-- PONAVLJA SE: exhibition-year -->
+            <li class="ex-year${older}">
+              <span class="ex-year__year">${year}${L.yearSuffix}</span>
+              <ul class="ex-year__places">${places}</ul>
+            </li>`
+      })
+      .join('\n')
+    return `        <div>
+          <h3 class="h3 exhibitions__title">${title}</h3>
+          <ul>
+${rows}
+          </ul>
+        </div>`
+  }
+  return [column('solo', L.exSolo), column('group', L.exGroup)].filter(Boolean).join('\n')
+}
+
+function exhibitionStats(exhibitions, lang) {
+  const solo = exhibitions.filter((e) => (e.type || 'solo') === 'solo')
+  const years = exhibitions.map((e) => e.year)
+  const croatianCities = new Set(
+    solo
+      .filter((e) => !e.country || /hrvatsk|croatia/i.test(e.country))
+      .map((e) => (e.city || '').trim().toLowerCase())
+      .filter(Boolean),
+  )
+  return {
+    solo: String(solo.length),
+    years: years.length ? LANG[lang].yearRange(Math.min(...years), Math.max(...years)) : '',
+    cities: String(croatianCities.size),
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Galerija i press galerija (mreža + lightbox)
+   -------------------------------------------------------------------------- */
+const sized = (url, w, extra = '') => `${url}?w=${w}&fit=max&auto=format${extra}`
+
+function galleryMain(images, lang, kind) {
+  const L = LANG[lang]
+  const G = L[kind]
+  const items = images.length
+    ? images
+        .map((img, i) => {
+          const caption = pick(img.caption, lang)
+          const alt = caption || `${G.alt} ${i + 1}`
+          const ratio = img.w && img.h ? ` width="${img.w}" height="${img.h}"` : ''
+          const lqip = img.lqip ? ` style="background-image:url('${img.lqip}')"` : ''
+          const r = img.w && img.h ? (img.w / img.h).toFixed(4) : '1'
+          return `        <!-- PONAVLJA SE: gallery-image -->
+        <li class="gallery-grid__item" style="--r: ${r}">
+          <a class="gallery-grid__link" href="${esc(sized(img.url, 2400, '&q=85'))}" data-lightbox-item data-caption="${esc(caption)}">
+            <img src="${esc(sized(img.url, 800))}"
+                 srcset="${esc(sized(img.url, 400))} 400w, ${esc(sized(img.url, 800))} 800w, ${esc(sized(img.url, 1200))} 1200w"
+                 sizes="(max-width: 768px) 50vw, 40vw"${ratio}
+                 alt="${esc(alt)}" loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async"${lqip}>
+          </a>
+        </li>`
+        })
+        .join('\n')
+    : `        <li class="gallery-grid__empty muted">${L.galleryEmpty}</li>`
+
+  const cta =
+    kind === 'gallery'
+      ? `
+  <section class="section">
+    <div class="container critique-cta">
+      <div>
+        <h2 class="h2">${L.galleryCtaHeading}</h2>
+        <p class="page-lead">${L.galleryCta}</p>
+      </div>
+      <div class="critique-cta__actions">
+        <a class="btn btn--primary" href="${L.whatsapp}">${waIcon}${L.ctaWhatsapp}</a>
+      </div>
+    </div>
+  </section>`
+      : ''
+
+  return `  <section class="section section--first">
+    <div class="container">
+      <p class="eyebrow">${G.eyebrow}</p>
+      <h1 class="h2 page-title">${G.heading}</h1>
+      <p class="lead page-lead">${G.lead}</p>
+
+      <ul class="gallery-grid gallery-grid--${kind}" data-lightbox-group
+          data-label-close="${L.lbClose}" data-label-prev="${L.lbPrev}" data-label-next="${L.lbNext}" data-label-dialog="${L.lbDialog}">
+${items}
+      </ul>
+    </div>
+  </section>${cta}`
+}
+
 async function write(file, html) {
   await mkdir(path.dirname(file), {recursive: true})
   await writeFile(file, html, 'utf8')
 }
 
 async function main() {
-  const critiques = await fetchCritiques()
-  console.log(`Kritika u Sanityju: ${critiques.length}`)
+  const {critiques, exhibitions, gallery, press} = await fetchContent()
+  console.log(`Iz Sanityja: ${critiques.length} kritika, ${exhibitions.length} izložbi, ${gallery.length} slika u galeriji, ${press.length} u press galeriji`)
 
   await rm(OUT, {recursive: true, force: true})
   await mkdir(OUT, {recursive: true})
@@ -426,7 +621,36 @@ async function main() {
     if (critiques.length && markers.test(home)) {
       const cards = critiques.map((c) => homeCard(c, lang)).join('\n')
       home = home.replace(markers, `$1\n${cards}\n        $2`)
-      await write(homeFile, home)
+    }
+
+    // 1b. Izložbe i brojke na početnoj (samo ako postoje oznake i ima izložbi)
+    const exMarkers = /(<!-- SANITY:IZLOZBE START[^>]*-->)[\s\S]*?(<!-- SANITY:IZLOZBE END -->)/
+    if (exhibitions.length && exMarkers.test(home)) {
+      home = home.replace(exMarkers, `$1\n${exhibitionsHtml(exhibitions, lang)}\n        $2`)
+      for (const [key, value] of Object.entries(exhibitionStats(exhibitions, lang))) {
+        home = home.replace(new RegExp(`(data-stat="${key}">)[^<]*(<)`), `$1${value}$2`)
+      }
+    }
+    await write(homeFile, home)
+
+    // 1c. Galerija i press galerija
+    for (const [kind, images] of [['gallery', gallery], ['press', press]]) {
+      const G = L[kind]
+      const OG = O[kind]
+      await write(
+        path.join(OUT, L.dir, G.section, 'index.html'),
+        page({
+          lang,
+          title: `${G.eyebrow} | ${L.siteSuffix}`,
+          description: G.meta,
+          canonical: `${SITE}/${L.dir}/${G.section}/`,
+          alternate: `${SITE}/${O.dir}/${OG.section}/`,
+          shell: shellFromHome(home, lang, 2, `../../${O.dir}/${OG.section}/`, G.section),
+          main: galleryMain(images, lang, kind),
+          css: ['kritike.css', 'galerija.css'],
+          js: ['lightbox.js'],
+        }),
+      )
     }
 
     // 2. Popis kritika

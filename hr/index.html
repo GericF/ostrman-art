@@ -368,20 +368,21 @@
 
       <div class="stats">
         <div class="stats__item">
-          <span class="stats__value">44</span>
+          <span class="stats__value" data-stat="solo">44</span>
           <span class="stats__label">samostalne izložbe</span>
         </div>
         <div class="stats__item">
-          <span class="stats__value">2003.-2025.</span>
+          <span class="stats__value" data-stat="years">2003.-2025.</span>
           <span class="stats__label">godine izlaganja</span>
         </div>
         <div class="stats__item">
-          <span class="stats__value">10</span>
+          <span class="stats__value" data-stat="cities">10</span>
           <span class="stats__label">mjesta u Hrvatskoj, od Buzeta do Lopuda</span>
         </div>
       </div>
 
       <div class="exhibitions" id="popis-izlozbi">
+        <!-- SANITY:IZLOZBE START (build skripta ovdje upisuje izložbe iz Sanityja) -->
         <div>
           <h3 class="h3 exhibitions__title">Samostalne izložbe</h3>
           <ul>
@@ -484,6 +485,7 @@
             </li>
           </ul>
         </div>
+        <!-- SANITY:IZLOZBE END -->
       </div>
 
       <button class="btn btn--secondary exhibitions__toggle" type="button" aria-controls="popis-izlozbi" aria-expanded="false" data-exhibitions-toggle="" data-label-more="Prikaži sve izložbe" data-label-less="Prikaži manje">
