@@ -43,7 +43,7 @@ const LANG = {
     other: 'en',
     otherSection: 'critiques',
     listTitle: 'Kritike',
-    listHeading: 'Što o slikama pišu povjesničari umjetnosti',
+    listHeading: ['Što o slikama pišu', 'povjesničari umjetnosti'],
     listLead: 'Tekstovi povjesničara umjetnosti, kritičara i kustosa o slikama Tomislava Ostrmana, uglavnom napisani za njegove izložbe.',
     listEmpty: 'Kritike uskoro dodajemo.',
     eyebrow: 'Kritika',
@@ -97,7 +97,7 @@ const LANG = {
     other: 'hr',
     otherSection: 'kritike',
     listTitle: 'Critiques',
-    listHeading: 'What art historians write about the paintings',
+    listHeading: ['What art historians write', 'about the paintings'],
     listLead: 'Texts by art historians, critics and curators on the paintings of Tomislav Ostrman, mostly written for his exhibitions.',
     listEmpty: 'Critiques are coming soon.',
     eyebrow: 'Critique',
@@ -411,9 +411,13 @@ function listMain(critiques, lang) {
 
   return `  <section class="section section--first">
     <div class="container">
-      <p class="eyebrow">${L.listTitle}</p>
-      <h1 class="h2 page-title">${L.listHeading}</h1>
-      <p class="lead page-lead">${L.listLead}</p>
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">${L.listTitle}</p>
+          <h1 class="h2 page-head__title">${L.listHeading.map((line) => `<span>${line}</span>`).join(' ')}</h1>
+        </div>
+        <p class="lead page-head__lead">${L.listLead}</p>
+      </header>
 
       <ul class="critique-list">
 ${rows}

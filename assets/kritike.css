@@ -18,6 +18,16 @@
 .page-title { max-width: 16ch; }
 .page-lead { margin-top: var(--space-24); color: var(--color-muted); }
 
+/* Zaglavlje popisa kritika: naslov lijevo (dva reda), uvod desno */
+.page-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-64);
+}
+.page-head__title span { display: block; white-space: nowrap; }
+.page-head__lead { color: var(--color-muted); }
+
 .critique-list { margin-top: var(--space-64); border-top: 1px solid var(--color-line); }
 
 .critique-row {
@@ -158,6 +168,8 @@
    Mobitel
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+  .page-head { grid-template-columns: 1fr; gap: var(--space-24); }
+  .page-head__title span { display: inline; white-space: normal; }
   .critique-row { grid-template-columns: 1fr; gap: var(--space-24); padding-block: var(--space-32); }
   .critique-page__title { font-size: 40px; }
   .critique-body { margin-top: var(--space-48); font-size: 16px; }
