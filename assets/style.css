@@ -751,3 +751,46 @@ a:hover { color: var(--color-accent-dark); }
   html { scroll-behavior: auto; }
   .btn { transition: none; }
 }
+
+/* ==========================================================================
+   Privola za kolačiće (banner + link u footeru)
+   ========================================================================== */
+.cookie-banner {
+  position: fixed;
+  right: var(--space-24);
+  bottom: var(--space-24);
+  z-index: 900;
+  width: min(440px, calc(100vw - var(--space-48)));
+  padding: var(--space-24);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+.cookie-banner[hidden] { display: none; }
+.cookie-banner__title {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.cookie-banner__text { margin-top: var(--space-8); font-size: var(--fs-small); line-height: 1.55; }
+.cookie-banner__text a { color: var(--color-accent); }
+.cookie-banner__actions { display: flex; justify-content: flex-end; gap: var(--space-8); margin-top: var(--space-16); }
+
+.cookie-settings-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--fs-small);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cookie-settings-link:hover { color: var(--color-accent); }
+
+@media (max-width: 768px) {
+  .cookie-banner { right: var(--space-12); bottom: var(--space-12); left: var(--space-12); width: auto; padding: var(--space-16); }
+  .cookie-banner__actions .btn { flex: 1 1 0; justify-content: center; }
+}
